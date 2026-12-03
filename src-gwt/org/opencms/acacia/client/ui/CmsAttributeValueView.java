@@ -325,8 +325,8 @@ implements I_CmsDraggable, I_CmsHasResizeOnShow, HasMouseOverHandlers, HasMouseO
     /** The help text. */
     private String m_help;
 
-    /** Flag indicating this is a representing an attribute choice value. */
-    private boolean m_isChoice;
+    /** Whether the choice menu contains any entries. */
+    private boolean m_hasChoices;
 
     /** Flag indicating that this view represents a simple value. */
     private boolean m_isSimpleValue;
@@ -408,7 +408,7 @@ implements I_CmsDraggable, I_CmsHasResizeOnShow, HasMouseOverHandlers, HasMouseO
         };
 
         m_attributeChoice.addChoice(widgetService, menuEntry, selectHandler);
-        m_isChoice = true;
+        m_hasChoices = true;
     }
 
     /**
@@ -886,17 +886,19 @@ implements I_CmsDraggable, I_CmsHasResizeOnShow, HasMouseOverHandlers, HasMouseO
      */
     public void updateButtonVisibility(boolean hasAddButton, boolean hasRemoveButton, boolean hasSortButtons) {
 
-        boolean hasOnlyDelete = !hasAddButton && hasRemoveButton && !hasSortButtons;
+        boolean effectiveAdd = hasAddButton
+            && (m_hasChoices || (!m_handler.isChoiceHandler() && !m_handler.getAttributeType().isChoice()));
+        boolean hasOnlyDelete = !effectiveAdd && hasRemoveButton && !hasSortButtons;
         boolean hasHoverMenu = !hasOnlyDelete;
 
         m_buttonBar.getElement().setAttribute(ATTR_HAS_HOVER, "" + hasHoverMenu);
 
-        if (hasAddButton && m_isChoice) {
+        if (effectiveAdd && m_hasChoices) {
             m_attributeChoice.getElement().getStyle().clearDisplay();
         } else {
             m_attributeChoice.getElement().getStyle().setDisplay(Display.NONE);
         }
-        if (hasAddButton && !m_isChoice) {
+        if (effectiveAdd && !m_hasChoices) {
             m_addButton.getElement().getStyle().clearDisplay();
         } else {
             m_addButton.getElement().getStyle().setDisplay(Display.NONE);
@@ -927,13 +929,13 @@ implements I_CmsDraggable, I_CmsHasResizeOnShow, HasMouseOverHandlers, HasMouseO
             m_moveButton.removeStyleName(I_CmsLayoutBundle.INSTANCE.form().moveHandle());
         }
         m_dragEnabled = hasSortButtons;
-        if (!hasAddButton && !hasRemoveButton && !hasSortButtons) {
+        if (!effectiveAdd && !hasRemoveButton && !hasSortButtons) {
             // hide the button bar if no button is visible
             m_buttonBar.getElement().getStyle().setDisplay(Display.NONE);
         } else {
             // show the button bar
             m_buttonBar.getElement().getStyle().clearDisplay();
-            if (hasSortButtons || (hasAddButton && hasRemoveButton)) {
+            if (hasSortButtons || (effectiveAdd && hasRemoveButton)) {
                 // set multi button mode
                 m_buttonBar.addStyleName(formCss().multiButtonBar());
                 m_moveButton.getElement().getStyle().clearDisplay();

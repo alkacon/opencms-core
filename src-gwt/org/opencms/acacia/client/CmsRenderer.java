@@ -249,15 +249,17 @@ public class CmsRenderer implements I_CmsEntityRenderer {
      *
      * @param attributeType the type from which to start
      * @param startingAtChoiceAttribute true if the attribute is a synthetic CHOICE_ATTRIBUTE
+     * @param widgetService the widget service providing field visibility
      *
      * @return the list of nested choice attribute name paths
      */
     public static List<CmsChoiceMenuEntryBean> getChoiceEntries(
         CmsType attributeType,
-        boolean startingAtChoiceAttribute) {
+        boolean startingAtChoiceAttribute,
+        I_CmsWidgetService widgetService) {
 
         CmsChoiceMenuEntryBean rootEntry = new CmsChoiceMenuEntryBean(null);
-        collectChoiceEntries(attributeType, startingAtChoiceAttribute, rootEntry);
+        collectChoiceEntries(attributeType, startingAtChoiceAttribute, rootEntry, widgetService);
         return rootEntry.getChildren();
     }
 
@@ -274,7 +276,7 @@ public class CmsRenderer implements I_CmsEntityRenderer {
         CmsType attributeType) {
 
         if (attributeType.isChoice()) {
-            List<CmsChoiceMenuEntryBean> menuEntries = getChoiceEntries(attributeType, false);
+            List<CmsChoiceMenuEntryBean> menuEntries = getChoiceEntries(attributeType, false, widgetService);
             for (CmsChoiceMenuEntryBean menuEntry : menuEntries) {
                 valueWidget.addChoice(widgetService, menuEntry);
             }
@@ -287,20 +289,29 @@ public class CmsRenderer implements I_CmsEntityRenderer {
      * @param startType the type from which to start
      * @param startingAtChoiceAttribute true if the recursion starts at a synthetic choice attribute
      * @param currentEntry the current menu entry bean
+     * @param widgetService the widget service providing field visibility
      */
     private static void collectChoiceEntries(
         CmsType startType,
         boolean startingAtChoiceAttribute,
-        CmsChoiceMenuEntryBean currentEntry) {
+        CmsChoiceMenuEntryBean currentEntry,
+        I_CmsWidgetService widgetService) {
 
         if (startingAtChoiceAttribute || startType.isChoice()) {
             CmsType choiceType = startingAtChoiceAttribute
             ? startType
             : startType.getAttributeType(CmsType.CHOICE_ATTRIBUTE_NAME);
             for (String choiceName : choiceType.getAttributeNames()) {
+                if (!widgetService.isVisible(choiceName)) {
+                    continue;
+                }
                 CmsChoiceMenuEntryBean subEntry = currentEntry.addChild(choiceName);
                 CmsType includedType = choiceType.getAttributeType(choiceName);
-                collectChoiceEntries(includedType, false, subEntry);
+                collectChoiceEntries(includedType, false, subEntry, widgetService);
+                // Remove a choice if it has no (visible) children
+                if (includedType.isChoice() && subEntry.isLeaf()) {
+                    currentEntry.getChildren().remove(subEntry);
+                }
             }
         }
     }
@@ -333,6 +344,9 @@ public class CmsRenderer implements I_CmsEntityRenderer {
         CmsType entityType = m_entityBackEnd.getType(parentEntity.getTypeName());
         CmsType attributeType = attributeHandler.getAttributeType();
         String attributeName = attributeHandler.getAttributeName();
+        if (!m_widgetService.isVisible(attributeName)) {
+            return;
+        }
         int minOccurrence = entityType.getAttributeMinOccurrence(attributeName);
         CmsEntityAttribute attribute = parentEntity.getAttribute(attributeName);
         if ((attribute == null) && (minOccurrence > 0)) {
@@ -537,6 +551,14 @@ public class CmsRenderer implements I_CmsEntityRenderer {
                     CmsType choiceType = m_entityBackEnd.getType(choiceEntity.getTypeName());
                     List<CmsEntityAttribute> choiceAttributes = choiceEntity.getAttributes();
                     CmsEntityAttribute choiceAttribute = choiceAttributes.get(0);
+                    if (!m_widgetService.isVisible(choiceAttribute.getAttributeName())) {
+                        // Value indices are DOM sibling indices. Reserve this slot without binding a field widget.
+                        CmsAttributeValueView slot = new CmsAttributeValueView(handler, "", null);
+                        slot.setVisible(false);
+                        context.add(attributeElement);
+                        attributeElement.add(slot);
+                        continue;
+                    }
                     CmsType attributeType = choiceType.getAttributeType(choiceAttribute.getAttributeName());
                     I_CmsEntityRenderer renderer = m_widgetService.getRendererForAttribute(
                         choiceAttribute.getAttributeName(),
@@ -619,6 +641,9 @@ public class CmsRenderer implements I_CmsEntityRenderer {
         CmsType entityType = m_entityBackEnd.getType(entity.getTypeName());
         List<String> attributeNames = entityType.getAttributeNames();
         for (String attributeName : attributeNames) {
+            if (!m_widgetService.isVisible(attributeName)) {
+                continue;
+            }
             CmsType attributeType = entityType.getAttributeType(attributeName);
             I_CmsEntityRenderer renderer = m_widgetService.getRendererForAttribute(attributeName, attributeType);
             renderer.renderInline(

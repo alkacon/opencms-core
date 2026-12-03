@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xsd:include schemaLocation="opencms://opencms-xmlcontent.xsd"/>
+  <xsd:include schemaLocation="http://www.opencms.org/editor-visibility-item.xsd"/>
+  <xsd:element name="Lists" type="OpenCmsLists"/>
+  <xsd:complexType name="OpenCmsLists">
+    <xsd:sequence>
+      <xsd:element name="List" type="OpenCmsList" minOccurs="0" maxOccurs="unbounded"/>
+    </xsd:sequence>
+  </xsd:complexType>
+  <xsd:complexType name="OpenCmsList">
+    <xsd:sequence>
+      <xsd:element name="Item" type="OpenCmsMultitest" minOccurs="0" maxOccurs="unbounded"/>
+    </xsd:sequence>
+    <xsd:attribute name="language" type="OpenCmsLocale" use="required"/>
+  </xsd:complexType>
+  <xsd:annotation>
+    <xsd:appinfo>
+      <visibilities>
+        <visibility element="Item/String" params="HiddenFieldEditors"/>
+      </visibilities>
+    </xsd:appinfo>
+  </xsd:annotation>
+</xsd:schema>

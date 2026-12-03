@@ -695,7 +695,10 @@ public class CmsAttributeHandler extends CmsRootHandler {
                     value.getAttribute(attributeChoice).getComplexValue());
             }
 
-            List<CmsChoiceMenuEntryBean> menuEntries = CmsRenderer.getChoiceEntries(getAttributeType(), true);
+            List<CmsChoiceMenuEntryBean> menuEntries = CmsRenderer.getChoiceEntries(
+                getAttributeType(),
+                true,
+                m_widgetService);
             for (CmsChoiceMenuEntryBean menuEntry : menuEntries) {
                 valueWidget.addChoice(m_widgetService, menuEntry);
             }
@@ -731,7 +734,10 @@ public class CmsAttributeHandler extends CmsRootHandler {
                 m_widgetService.getRendererForAttribute(m_attributeName, getAttributeType()),
                 value);
             if (getAttributeType().getAttributeType(CmsType.CHOICE_ATTRIBUTE_NAME) != null) {
-                List<CmsChoiceMenuEntryBean> menuEntries = CmsRenderer.getChoiceEntries(getAttributeType(), false);
+                List<CmsChoiceMenuEntryBean> menuEntries = CmsRenderer.getChoiceEntries(
+                    getAttributeType(),
+                    false,
+                    m_widgetService);
                 for (CmsChoiceMenuEntryBean entry : menuEntries) {
                     valueWidget.addChoice(m_widgetService, entry);
                 }
@@ -1148,7 +1154,10 @@ public class CmsAttributeHandler extends CmsRootHandler {
             }
         }
 
-        List<CmsChoiceMenuEntryBean> menuEntries = CmsRenderer.getChoiceEntries(getAttributeType(), true);
+        List<CmsChoiceMenuEntryBean> menuEntries = CmsRenderer.getChoiceEntries(
+            getAttributeType(),
+            true,
+            m_widgetService);
         for (CmsChoiceMenuEntryBean menuEntry : menuEntries) {
             valueWidget.addChoice(m_widgetService, menuEntry);
         }

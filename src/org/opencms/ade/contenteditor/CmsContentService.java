@@ -737,7 +737,7 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
                 CmsFile file = cms.readFile(resource);
                 CmsXmlContent content = getContentDocument(file, true).clone();
                 checkAutoCorrection(cms, content);
-                synchronizeLocaleIndependentForEntity(file, content, skipPaths, editedLocaleEntity);
+                synchronizeLocaleIndependentForEntity(content, skipPaths, editedLocaleEntity);
                 for (I_CmsXmlContentEditorChangeHandler handler : content.getContentDefinition().getContentHandler().getEditorChangeHandlers(
                     false)) {
                     Set<String> handlerScopes = evaluateScope(handler.getScope(), content.getContentDefinition());
@@ -774,7 +774,7 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
             CmsResource resource = getCmsObject().readResource(structureId, CmsResourceFilter.IGNORE_EXPIRATION);
             CmsFile file = getCmsObject().readFile(resource);
             CmsXmlContent content = getSessionCache().getCacheXmlContent(structureId);
-            synchronizeLocaleIndependentForEntity(file, content, Collections.<String> emptyList(), sourceLocale);
+            synchronizeLocaleIndependentForEntity(content, Collections.<String> emptyList(), sourceLocale);
             Locale sourceContentLocale = CmsLocaleManager.getLocale(
                 CmsContentDefinition.getLocaleFromId(sourceLocale.getId()));
             for (String loc : locales) {
@@ -851,7 +851,7 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
             CmsFile file = getCmsObject().readFile(resource);
             CmsXmlContent content = getContentDocument(file, true);
             if (editedLocaleEntity != null) {
-                synchronizeLocaleIndependentForEntity(file, content, skipPaths, editedLocaleEntity);
+                synchronizeLocaleIndependentForEntity(content, skipPaths, editedLocaleEntity);
             }
             definition = readContentDefinition(
                 file,
@@ -959,7 +959,7 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
             Locale contentLocale = CmsLocaleManager.getLocale(CmsContentDefinition.getLocaleFromId(entityId));
             CmsFile file = getCmsObject().readFile(resource);
             CmsXmlContent content = getContentDocument(file, true);
-            synchronizeLocaleIndependentForEntity(file, content, skipPaths, editedLocaleEntity);
+            synchronizeLocaleIndependentForEntity(content, skipPaths, editedLocaleEntity);
             definition = readContentDefinition(
                 file,
                 content,
@@ -1125,7 +1125,7 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
                 CmsXmlContent content = getContentDocument(file, true);
                 checkAutoCorrection(cms, content);
                 if (lastEditedEntity != null) {
-                    synchronizeLocaleIndependentForEntity(file, content, skipPaths, lastEditedEntity);
+                    synchronizeLocaleIndependentForEntity(content, skipPaths, lastEditedEntity);
                 }
                 for (String deleteId : deletedEntities) {
                     Locale contentLocale = CmsLocaleManager.getLocale(CmsContentDefinition.getLocaleFromId(deleteId));
@@ -1291,7 +1291,7 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
             CmsFile file = cms.readFile(resource);
             CmsXmlContent content = getContentDocument(file, true);
             if (editedEntity != null) {
-                synchronizeLocaleIndependentForEntity(file, content, skipPaths, editedEntity);
+                synchronizeLocaleIndependentForEntity(content, skipPaths, editedEntity);
             }
             for (String deleteId : deletedEntities) {
                 Locale localeToDelete = CmsLocaleManager.getLocale(CmsContentDefinition.getLocaleFromId(deleteId));
@@ -1380,7 +1380,7 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
             CmsFile file = cms.readFile(resource);
             CmsXmlContent content = getContentDocument(file, true);
             if (editedEntity != null) {
-                synchronizeLocaleIndependentForEntity(file, content, skipPaths, editedEntity);
+                synchronizeLocaleIndependentForEntity(content, skipPaths, editedEntity);
             }
             for (String deleteId : deletedEntities) {
                 Locale localeToDelete = CmsLocaleManager.getLocale(CmsContentDefinition.getLocaleFromId(deleteId));
@@ -1619,7 +1619,7 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
                 CmsXmlContent content = getContentDocument(file, true);
                 checkAutoCorrection(cms, content);
                 if (lastEditedEntity != null) {
-                    synchronizeLocaleIndependentForEntity(file, content, skipPaths, lastEditedEntity);
+                    synchronizeLocaleIndependentForEntity(content, skipPaths, lastEditedEntity);
                 }
                 for (String deleteId : deletedEntities) {
                     Locale contentLocale = CmsLocaleManager.getLocale(CmsContentDefinition.getLocaleFromId(deleteId));
@@ -1768,7 +1768,6 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
      * @param parentPath the parent path
      * @param typeName the entity type name
      * @param visitor the content type visitor
-     * @param includeInvisible include invisible attributes
      * @param editedLocalEntity the edited locale entity
      *
      * @return the entity
@@ -1781,7 +1780,6 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
         String parentPath,
         String typeName,
         CmsContentTypeVisitor visitor,
-        boolean includeInvisible,
         CmsEntity editedLocalEntity) {
 
         String newEntityId = entityId + (CmsStringUtil.isNotEmptyOrWhitespaceOnly(parentPath) ? "/" + parentPath : "");
@@ -1810,10 +1808,6 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
             String subTypeName = type.getAttributeTypeName(attributeName);
             if (visitor.getTypes().get(subTypeName) == null) {
                 // in case there is no type configured for this element, the schema may have changed, skip the element
-                continue;
-            }
-            if (!includeInvisible && !visitor.getAttributeConfigurations().get(attributeName).isVisible()) {
-                // skip attributes marked as invisible, there content should not be transfered to the client
                 continue;
             }
             if (isChoice && (attributeCounter != null)) {
@@ -1864,7 +1858,6 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
                     path + "[" + (counter + 1) + "]",
                     subTypeName,
                     visitor,
-                    includeInvisible,
                     editedSubEntity);
                 result.addAttributeValue(attributeName, subEntity);
 
@@ -1914,37 +1907,13 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
             if (lastEdited.equals(CmsLocaleManager.getLocale(CmsContentDefinition.getLocaleFromId(entity.getId())))) {
                 lastEditedEntity = entity;
             } else {
-                synchronizeLocaleIndependentForEntity(file, content, skipPaths, entity);
+                synchronizeLocaleIndependentForEntity(content, skipPaths, entity);
             }
         }
         if (lastEditedEntity != null) {
             // prepare the last edited last, to sync locale independent fields
-            synchronizeLocaleIndependentForEntity(file, content, skipPaths, lastEditedEntity);
+            synchronizeLocaleIndependentForEntity(content, skipPaths, lastEditedEntity);
         }
-    }
-
-    /**
-     * Transfers values marked as invisible from the original entity to the target entity.<p>
-     *
-     * @param original the original entity
-     * @param target the target entiy
-     * @param visitor the type visitor holding the content type configuration
-     */
-    protected void transferInvisibleValues(CmsEntity original, CmsEntity target, CmsContentTypeVisitor visitor) {
-
-        List<String> invisibleAttributes = new ArrayList<String>();
-        for (Entry<String, CmsAttributeConfiguration> configEntry : visitor.getAttributeConfigurations().entrySet()) {
-            if (!configEntry.getValue().isVisible()) {
-                invisibleAttributes.add(configEntry.getKey());
-            }
-        }
-        CmsContentDefinition.transferValues(
-            original,
-            target,
-            invisibleAttributes,
-            visitor.getTypes(),
-            visitor.getAttributeConfigurations(),
-            true);
     }
 
     /**
@@ -2963,7 +2932,6 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
             "",
             getTypeUri(content.getContentDefinition()),
             visitor,
-            false,
             editedLocaleEntity);
 
         if (LOG.isDebugEnabled()) {
@@ -3267,7 +3235,6 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
     /**
      * Synchronizes the locale independent fields for the given entity.<p>
      *
-     * @param file the content file
      * @param content the XML content
      * @param skipPaths the paths to skip during locale synchronization
      * @param entity the entity
@@ -3275,7 +3242,6 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
      * @throws CmsXmlException if something goes wrong
      */
     private void synchronizeLocaleIndependentForEntity(
-        CmsFile file,
         CmsXmlContent content,
         Collection<String> skipPaths,
         CmsEntity entity)
@@ -3284,33 +3250,10 @@ public class CmsContentService extends CmsGwtService implements I_CmsContentServ
         CmsObject cms = getCmsObject();
         String entityId = entity.getId();
         Locale contentLocale = CmsLocaleManager.getLocale(CmsContentDefinition.getLocaleFromId(entityId));
-        CmsContentTypeVisitor visitor = null;
-        CmsEntity originalEntity = null;
-        if (content.getHandler().hasVisibilityHandlers()) {
-            visitor = new CmsContentTypeVisitor(cms, file, contentLocale);
-            visitor.visitTypes(content.getContentDefinition(), getWorkplaceLocale(cms));
-        }
         if (content.hasLocale(contentLocale)) {
-            if ((visitor != null) && visitor.hasInvisibleFields()) {
-                // we need to add invisible content values to the entity before saving
-                Element element = content.getLocaleNode(contentLocale);
-                originalEntity = readEntity(
-                    content,
-                    element,
-                    contentLocale,
-                    entityId,
-                    "",
-                    getTypeUri(content.getContentDefinition()),
-                    visitor,
-                    true,
-                    entity);
-            }
             content.removeLocale(contentLocale);
         }
         content.addLocale(cms, contentLocale);
-        if ((visitor != null) && visitor.hasInvisibleFields()) {
-            transferInvisibleValues(originalEntity, entity, visitor);
-        }
         addEntityAttributes(cms, content, "", entity, contentLocale);
         content.synchronizeLocaleIndependentValues(cms, skipPaths, contentLocale);
     }
