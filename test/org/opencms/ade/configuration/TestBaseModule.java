@@ -30,25 +30,20 @@ package org.opencms.ade.configuration;
 import org.opencms.ade.contenteditor.CmsContentTypeVisitor;
 import org.opencms.file.CmsFile;
 import org.opencms.file.CmsObject;
-import org.opencms.file.CmsResourceBuilder;
 import org.opencms.file.types.I_CmsResourceType;
 import org.opencms.main.OpenCms;
 import org.opencms.module.CmsModule;
-import org.opencms.report.CmsShellReport;
 import org.opencms.test.OpenCmsTestRunner;
-import org.opencms.util.CmsUUID;
 import org.opencms.xml.CmsXmlContentDefinition;
 import org.opencms.xml.CmsXmlEntityResolver;
 import org.opencms.xml.types.CmsXmlNestedContentDefinition;
 import org.opencms.xml.types.I_CmsXmlSchemaType;
 
-import java.io.File;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-
-import org.apache.logging.log4j.core.appender.OpenCmsTestLogAppender;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -72,7 +67,7 @@ public class TestBaseModule extends OpenCmsTestRunner {
     @BeforeAll
     public void $openCmsSetUp(TestInfo testInfo) {
 
-        setupOpenCms(testInfo, "simpletest", "/");
+        setupOpenCms(testInfo, null, null, "WEB-INF/config.base-module", List.of(MODULE_OPENCMS_BASE));
     }
 
     /**
@@ -83,43 +78,29 @@ public class TestBaseModule extends OpenCmsTestRunner {
     @Test
     public void testEditorLabels() throws Exception {
 
-        try {
-            OpenCmsTestLogAppender.setBreakOnError(false);
+        CmsObject cms = getCmsObject();
+        // These types have dedicated editors with their own labels.
+        Set<String> schemaBlacklist = new HashSet<>(
+            Arrays.asList(
+                "/system/modules/org.opencms.ade.containerpage/schemas/container_page.xsd",
+                "/system/modules/org.opencms.ade.containerpage/schemas/group_container.xsd",
+                "/system/modules/org.opencms.ade.containerpage/schemas/inheritance_config.xsd",
+                "/system/modules/org.opencms.ade.config/schemas/bundledescriptor.xsd"));
+        CmsModule base = OpenCms.getModuleManager().getModule(MODULE_OPENCMS_BASE);
 
-            File moduleZip = createBaseModuleZip();
-            CmsObject cms = getCmsObject();
-            OpenCms.getModuleManager().replaceModule(
-                cms,
-                moduleZip.getAbsolutePath(),
-                new CmsShellReport(cms.getRequestContext().getLocale()));
-            System.out.flush();
-            OpenCms.getADEManager().waitForCacheUpdate(false);
-
-            // these types are edited using special editors, not through the XML content editor,
-            // so we do not really need labels
-            Set<String> schemaBlacklist = new HashSet<>(
-                Arrays.asList(
-                    "/system/modules/org.opencms.ade.containerpage/schemas/container_page.xsd",
-                    "/system/modules/org.opencms.ade.containerpage/schemas/group_container.xsd",
-                    "/system/modules/org.opencms.ade.containerpage/schemas/inheritance_config.xsd",
-                    "/system/modules/org.opencms.ade.config/schemas/bundledescriptor.xsd"));
-            CmsModule base = OpenCms.getModuleManager().getModule("org.opencms.base");
-
-            CmsXmlEntityResolver entityResolver = new CmsXmlEntityResolver(cms);
-            for (I_CmsResourceType type : base.getResourceTypes()) {
-                String schema = type.getConfiguration().getString("schema", null);
-                if (schema != null) {
-                    if (!schemaBlacklist.contains(schema)) {
-                        CmsXmlContentDefinition contentDef = CmsXmlContentDefinition.unmarshal(
-                            "opencms:/" + schema,
-                            entityResolver);
-                        checkContentDefinition(null, schema, contentDef);
-                    }
-                }
+        CmsXmlEntityResolver entityResolver = new CmsXmlEntityResolver(cms);
+        // Formatter widgets read the sitemap configuration while the visitor collects editor labels.
+        CmsFile configFile = cms.readFile("/system/modules/org.opencms.base/copyresources/sitemap.config");
+        for (I_CmsResourceType type : base.getResourceTypes()) {
+            String schema = type.getConfiguration().getString("schema", null);
+            if ((schema != null) && !schemaBlacklist.contains(schema)) {
+                CmsXmlContentDefinition contentDef = CmsXmlContentDefinition.unmarshal(
+                    "opencms:/" + schema,
+                    entityResolver);
+                CmsContentTypeVisitor visitor = new CmsContentTypeVisitor(cms, configFile, Locale.ENGLISH);
+                visitor.visitTypes(contentDef, Locale.ENGLISH);
+                checkContentDefinition(visitor, schema, contentDef);
             }
-        } finally {
-            OpenCmsTestLogAppender.setBreakOnError(true);
-
         }
     }
 
@@ -148,17 +129,6 @@ public class TestBaseModule extends OpenCmsTestRunner {
         CmsXmlContentDefinition contentDef)
     throws Exception {
 
-        final Locale contentLocale = Locale.ENGLISH;
-        if (visitor == null) {
-            CmsResourceBuilder builder = new CmsResourceBuilder();
-            builder.setStructureId(new CmsUUID());
-            builder.setResourceId(new CmsUUID());
-            builder.setType(OpenCms.getResourceManager().getResourceType("xmlcontent"));
-            builder.setRootPath("/dummy-file.xml");
-            CmsFile dummyFile = new CmsFile(builder.buildResource());
-            visitor = new CmsContentTypeVisitor(getCmsObject(), dummyFile, contentLocale);
-            visitor.visitTypes(contentDef, Locale.ENGLISH);
-        }
         for (I_CmsXmlSchemaType typeEntry : contentDef.getTypeSequence()) {
             String label = visitor.getLabel(typeEntry, null);
             if (label == null) {
