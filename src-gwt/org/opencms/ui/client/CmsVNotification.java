@@ -27,13 +27,18 @@
 
 package org.opencms.ui.client;
 
+import org.opencms.gwt.client.util.CmsDomUtil;
+import org.opencms.gwt.shared.CmsGwtConstants;
+
+import com.google.gwt.dom.client.Element;
+import com.google.gwt.dom.client.NodeList;
 import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.user.client.DOM;
 import com.google.gwt.user.client.Event;
 import com.vaadin.client.ui.VNotification;
 
 /**
- * Notification widget which also hides itself when the Enter key is pressed.<p>
+ * Notification widget with keyboard dismissal and support for clickable links.<p>
  */
 public class CmsVNotification extends VNotification {
 
@@ -43,7 +48,19 @@ public class CmsVNotification extends VNotification {
     @Override
     public boolean onEventPreview(Event event) {
 
-        if ((DOM.eventGetType(event) == Event.ONKEYDOWN) && (event.getKeyCode() == KeyCodes.KEY_ENTER)) {
+        int type = DOM.eventGetType(event);
+        if ((type == Event.ONCLICK) || (type == Event.ONTOUCHEND)) {
+            Element target = DOM.eventGetTarget(event);
+            NodeList<Element> links = CmsDomUtil.querySelectorAll(
+                "." + CmsGwtConstants.CLASS_NOTIFICATION_CLICKABLE_LINKS + " a[href]",
+                getElement());
+            for (int i = 0; i < links.getLength(); i++) {
+                if (links.getItem(i).isOrHasChild(target)) {
+                    return true;
+                }
+            }
+        }
+        if ((type == Event.ONKEYDOWN) && (event.getKeyCode() == KeyCodes.KEY_ENTER)) {
             hide();
             return false;
         } else {

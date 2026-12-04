@@ -28,6 +28,7 @@
 package org.opencms.ui.apps;
 
 import org.opencms.file.CmsObject;
+import org.opencms.gwt.shared.CmsGwtConstants;
 import org.opencms.main.CmsBroadcast;
 import org.opencms.main.CmsLog;
 import org.opencms.main.CmsSessionInfo;
@@ -258,7 +259,10 @@ implements ViewDisplay, ViewProvider, ViewChangeListener, I_CmsWindowCloseListen
                     broadcasts.append(
                         CmsVaadinUtils.getMessageText(
                             org.opencms.workplace.Messages.GUI_LABEL_BROADCASTMESSAGEFROM_0)).append(" <b>").append(
-                                from).append("</b>:</p><div class='o-broadcast-message'>");
+                                from).append(
+                                    "</b>:</p><div class='o-broadcast-message "
+                                        + CmsGwtConstants.CLASS_NOTIFICATION_CLICKABLE_LINKS
+                                        + "'>");
                     broadcasts.append(content).append("</div>");
                     if (broadcastMessage.isRepeat()) {
                         repeatedBroadcasts.add(broadcastMessage.withLastDisplay(System.currentTimeMillis()));
