@@ -27,7 +27,7 @@
 
 package org.opencms.gwt;
 
-import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.shared.GWT;
 import com.google.gwt.user.client.rpc.IsSerializable;
 
 /**
