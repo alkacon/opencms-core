@@ -461,6 +461,22 @@
 	 	 @include o-visible-scrollbars;
 	}
 
+	.v-filterselect-suggestmenu[aria-busy="true"] {
+		opacity: 0.5;
+
+		/* Cover the full list of rows, including those scrolled into view. */
+		> table {
+			position: relative;
+
+			&::after {
+				content: "";
+				position: absolute;
+				inset: 0;
+				z-index: 1;
+			}
+		}
+	}
+
 	.v-filterselect-suggestpopup .gwt-MenuItem.v-filterselect-item-bold{
 	 	font-weight: 800;
 	 }
